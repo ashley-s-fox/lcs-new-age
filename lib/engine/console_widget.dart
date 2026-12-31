@@ -138,7 +138,7 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
     fontSize = gameOptions.fontSize;
     widget.console.flush = () => setState(() {});
     super.didChangeDependencies();
-    TextSpan fg = consoleDataToTextSpan(false);
+    TextSpan fg = consoleTextSpan(console);
     TextPainter textPainter = TextPainter(
       strutStyle: StrutStyle(
         height: 1,
@@ -220,60 +220,13 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
     }));
   }
 
-  TextSpan consoleDataToTextSpan(bool bg) {
-    List<TextSpan> spans = [];
-    Color foreground = lightGray;
-    Color background = black;
-    String text = "";
-    void addSpan() {
-      TextSpan span = TextSpan(
-        text: text,
-        style: TextStyle(
-          fontFamily: "SourceCodePro",
-          fontSize: gameOptions.fontSize,
-          color: foreground,
-          backgroundColor: bg ? background : null,
-          //leadingDistribution: TextLeadingDistribution.even,
-          textBaseline: TextBaseline.ideographic,
-          letterSpacing: 0,
-          height: 1.4,
-        ),
-      );
-      spans.add(span);
-      text = "";
-    }
-
-    for (List<ConsoleChar> line in console.buffer) {
-      for (ConsoleChar char in line) {
-        if (text.isNotEmpty &&
-            (foreground != char.foreground || background != char.background)) {
-          addSpan();
-        }
-        String glyph = char.glyph;
-        if (['░', '▒', '▓', '▀', '▌', '▐', '▄', '█'].contains(glyph)) {
-          glyph = ' '; // leave these to the BlockPainter
-        }
-        if (glyph.codeUnitAt(0) < 32) {
-          // ignore control characters
-          glyph = " ";
-        }
-        text += bg ? "." : glyph;
-        foreground = bg ? char.background : char.foreground;
-        background = bg ? char.background : Colors.transparent;
-      }
-      if (line != console.buffer.last) text += "\n";
-    }
-    addSpan();
-    return TextSpan(children: spans);
-  }
-
   @override
   Widget build(BuildContext context) {
     if (gameOptions.fontSize != fontSize) {
       didChangeDependencies();
     }
     focusAttachment.reparent();
-    TextSpan fg = consoleDataToTextSpan(false);
+    TextSpan fg = consoleTextSpan(console);
     return Material(
       color: Color.lerp(darkGray, black, 0.8),
       child: Center(
@@ -437,6 +390,46 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
       }
     }
   }
+}
+
+/// Backgrounds and block glyphs are painted separately. Only a change of
+/// foreground color requires a new run in the text layer.
+TextSpan consoleTextSpan(Console console) {
+  const blocks = {'░', '▒', '▓', '▀', '▌', '▐', '▄', '█'};
+  final spans = <TextSpan>[];
+  final text = StringBuffer();
+  Color? foreground;
+
+  void flushRun() {
+    if (text.isEmpty) return;
+    spans.add(TextSpan(
+      text: text.toString(),
+      style: TextStyle(
+        fontFamily: "SourceCodePro",
+        fontSize: gameOptions.fontSize,
+        color: foreground,
+        textBaseline: TextBaseline.ideographic,
+        letterSpacing: 0,
+        height: 1.4,
+      ),
+    ));
+    text.clear();
+  }
+
+  for (final (row, line) in console.buffer.indexed) {
+    if (row > 0) text.write('\n');
+    for (final cell in line) {
+      if (foreground != cell.foreground) {
+        flushRun();
+        foreground = cell.foreground;
+      }
+      final glyph = cell.glyph;
+      final blank = glyph.isEmpty || glyph.codeUnitAt(0) < 32 || blocks.contains(glyph);
+      text.write(blank ? ' ' : glyph);
+    }
+  }
+  flushRun();
+  return TextSpan(children: spans);
 }
 
 class BlockPainter extends CustomPainter {
