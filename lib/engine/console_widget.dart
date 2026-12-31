@@ -56,9 +56,12 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
     final previous = _hoverKey;
     hoverX = x;
     hoverY = y;
-    // The highlight covers every cell with this key, regardless of which
-    // cell the pointer occupies. Only a different key changes the display.
-    if (_hoverKey != previous) setState(() {});
+    // The highlight covers every cell with this key. Keep the existing
+    // iOS redraw on cell changes: WebKit can still show the previous frame
+    // when the pointer moves across an unhighlighted part of the console.
+    if (defaultTargetPlatform == TargetPlatform.iOS || _hoverKey != previous) {
+      setState(() {});
+    }
   }
 
   void updateHoverPosition(double dx, double dy) {
