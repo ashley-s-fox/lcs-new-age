@@ -3,16 +3,13 @@ import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/utils/game_options.dart';
 
 String get interfacePgUp => gameOptions.interfacePgUp;
-String get interfacePgDown {
-  if (interfacePgUp == "[") {
-    return "]";
-  } else if (interfacePgUp == ";") {
-    return ".";
-  } else if (interfacePgUp == ",") {
-    return ".";
-  }
-  return "PGDN";
-}
+String get interfacePgDown => _pageKeys.next;
+
+({String previous, String next}) get _pageKeys => switch (interfacePgUp) {
+      '[' => (previous: '[', next: ']'),
+      ';' || ',' => (previous: interfacePgUp, next: '.'),
+      _ => (previous: 'PGUP', next: 'PGDN'),
+    };
 
 String aOrAn(String word) {
   switch (word[0].toLowerCase()) {
@@ -35,89 +32,26 @@ bool isPageDown(int c) {
   return c == "]".codePoint || c == ".".codePoint;
 }
 
-String get previousPageStr {
-  String str;
-  if (interfacePgUp == "[") {
-    str = "[";
-  } else if (interfacePgUp == ";") {
-    str = ";";
-  } else if (interfacePgUp == ",") {
-    str = ",";
-  } else {
-    str = "PGUP";
-  }
-  return "$str - Previous";
-}
-
-String get nextPageStr {
-  String str;
-  if (interfacePgUp == "[") {
-    str = "]";
-  } else if (interfacePgUp == ";" || interfacePgUp == ",") {
-    str = ".";
-  } else {
-    str = "PGDN";
-  }
-  return "$str - Next";
-}
+String get previousPageStr => "${_pageKeys.previous} - Previous";
+String get nextPageStr => "${_pageKeys.next} - Next";
 
 String get pageStr {
-  String str;
-  if (interfacePgUp == "[") {
-    str = "[]";
-  } else if (interfacePgUp == ";") {
-    str = ";.";
-  } else if (interfacePgUp == ",") {
-    str = ",.";
-  } else {
-    str = "PGUP/PGDN";
-  }
-  return "$str - View other Liberal pages";
+  final keys = _pageKeys;
+  final separator = keys.previous.length > 1 ? '/' : '';
+  return "${keys.previous}$separator${keys.next} - View other Liberal pages";
 }
 
-String pageStrWithCurrentAndMax(int current, int max) {
-  String str;
-  if (interfacePgUp == "[") {
-    str = "[]";
-  } else if (interfacePgUp == ";") {
-    str = ";.";
-  } else if (interfacePgUp == ",") {
-    str = ",.";
-  } else {
-    str = "PGUP/PGDN";
-  }
-  return "$str - View other Liberal pages ($current/$max)";
-}
+String pageStrWithCurrentAndMax(int current, int max) =>
+    "$pageStr ($current/$max)";
 
 void addPageButtons(
     {int? y, int? x, int? current, int? max, bool short = false}) {
-  y ??= console.y;
-  x ??= console.x;
-  move(y, x);
-  String pageUpStr;
-  String pageDownStr;
-  if (interfacePgUp == "[") {
-    pageUpStr = "[";
-    pageDownStr = "]";
-  } else if (interfacePgUp == ";") {
-    pageUpStr = ";";
-    pageDownStr = ".";
-  } else if (interfacePgUp == ",") {
-    pageUpStr = ",";
-    pageDownStr = ".";
-  } else {
-    pageUpStr = "PGUP";
-    pageDownStr = "PGDN";
-  }
-  if (short) {
-    addInlineOptionText(pageUpStr, "$pageUpStr - Prev");
-    console.x += 2;
-    addInlineOptionText(pageDownStr, "$pageDownStr - Next");
-  } else {
-    addInlineOptionText(pageUpStr, "$pageUpStr - Previous Page");
-    console.x += 2;
-    addInlineOptionText(pageDownStr, "$pageDownStr - Next Page");
-  }
+  move(y ?? console.y, x ?? console.x);
+  final keys = _pageKeys;
+  addInlineOptionText(keys.previous,
+      "${keys.previous} - ${short ? 'Prev' : 'Previous Page'}");
+  console.x += 2;
+  addInlineOptionText(keys.next, "${keys.next} - ${short ? 'Next' : 'Next Page'}");
   if (current != null && max != null) {
     console.x += 1;
     addstr("($current/$max)");
