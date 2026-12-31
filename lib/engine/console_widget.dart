@@ -126,6 +126,7 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
     focusNode.removeListener(_handleFocusChange);
     focusNode.dispose();
     keyboardInputFocusNode.dispose();
+    textEditingController.dispose();
     super.dispose();
   }
 
@@ -377,11 +378,21 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
 
   Widget mobileKeyboardLayer() {
     if (_isMobile) {
-      return Positioned.fill(
+      // On iOS the browser can scroll the focused editor into view, even
+      // with a hardware keyboard. Keep its bounds small and near the top
+      // instead of making the whole game a focusable editing surface.
+      final ios = defaultTargetPlatform == TargetPlatform.iOS;
+      return Positioned(
         key: mobileKeyboardLayerKey,
+        top: 0,
+        left: 0,
+        right: ios ? null : 0,
+        bottom: ios ? null : 0,
+        width: ios ? 32 : null,
+        height: ios ? 24 : null,
         child: TextField(
           focusNode: keyboardInputFocusNode,
-          minLines: 2,
+          minLines: ios ? 1 : 2,
           maxLines: 80,
           controller: textEditingController,
           showCursor: false,
@@ -393,7 +404,7 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
           smartQuotesType: SmartQuotesType.disabled,
           keyboardType: TextInputType.multiline,
           textInputAction: TextInputAction.newline,
-          style: const TextStyle(color: Colors.transparent, fontSize: 1),
+          style: TextStyle(color: Colors.transparent, fontSize: ios ? 16 : 1),
           decoration: const InputDecoration(
             border: InputBorder.none,
             isCollapsed: true,
