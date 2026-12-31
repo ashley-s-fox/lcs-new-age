@@ -236,7 +236,7 @@ Future<void> viewHighScores([HighScore? yourScore]) async {
 }
 
 /* loads the high scores file */
-Future<HighScores> loadHighScores() async {
+Future<HighScores> loadHighScores({List<SaveFile>? savedGames}) async {
   final prefs = await SharedPreferences.getInstance();
   final int loadversion = prefs.getInt("scoreVersion") ?? -1;
   HighScores highScores;
@@ -257,7 +257,7 @@ Future<HighScores> loadHighScores() async {
   }
 
   // Load high scores from saved games
-  final List<SaveFile> saveFiles = await loadGameList();
+  final saveFiles = savedGames ?? await loadGameList();
   for (final saveFile in saveFiles) {
     if (saveFile.gameState != null) {
       final GameState gameState = saveFile.gameState!;

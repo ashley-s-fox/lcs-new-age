@@ -22,7 +22,9 @@ const String gameVersion = "1.5.6";
 bool megaFounderCheat = false;
 
 Future<void> titleScreen() async {
-  HighScores? highScores = await loadHighScores();
+  // The totals, Continue label and Load button all use the same saves.
+  final saveFiles = await loadGameList();
+  final highScores = await loadHighScores(savedGames: saveFiles);
   printTitleScreen(highScores);
 
   // Get the last save file to show founder name
@@ -30,7 +32,6 @@ Future<void> titleScreen() async {
   int? lastGameId = prefs.getInt("lastGameId");
   String continueText = "C - Continue Last Game";
   if (lastGameId != null) {
-    List<SaveFile> saveFiles = await loadGameList();
     SaveFile? lastSave = saveFiles.firstWhereOrNull(
       (save) => save.gameId == lastGameId.toString(),
     );
@@ -49,8 +50,7 @@ Future<void> titleScreen() async {
   }
 
   // Check if there are any saved games
-  List<SaveFile> saveFiles = await loadGameList();
-  bool hasSaves = saveFiles.isNotEmpty;
+  final hasSaves = saveFiles.isNotEmpty;
 
   // Check if there are any high scores
   bool hasHighScores = highScores.scoreList.isNotEmpty;
@@ -80,15 +80,13 @@ Future<void> titleScreen() async {
     switch (c) {
       case Key.c:
         if (lastGameId != null) {
-          List<SaveFile> saveFiles = await loadGameList();
-          SaveFile? lastSave = saveFiles.firstWhereOrNull(
-            (save) => save.gameId == lastGameId.toString(),
-          );
-          if (lastSave != null && await loadGameFromSave(lastSave)) {
+          // Recheck storage in case another tab changed the save.
+          final lastSave = await loadSaveById(lastGameId.toString());
+          if (lastSave?.gameState != null && await loadGameFromSave(lastSave!)) {
             mode = GameMode.base;
             await baseMode();
-            return;
           }
+          return;
         }
       case Key.n:
         await setupNewGame();
