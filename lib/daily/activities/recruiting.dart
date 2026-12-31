@@ -101,36 +101,26 @@ class RecruitData {
   RecruitData(this.type, this.name, this.difficulty);
   final String name;
   final CreatureType type;
-  int difficulty;
+  final int difficulty;
 }
 
-List<RecruitData>? _recruitData;
+// The recruitment menu looks this up for every row. Cache each of the
+// three possible mutant difficulties (including unavailable) separately.
+final _recruitData = <int?, List<RecruitData>>{};
 List<RecruitData> get recruitableCreatures {
-  List<RecruitData>? recruitData = _recruitData;
-  if (recruitData == null) {
-    recruitData = creatureTypes.values
-        .map<RecruitData?>((e) {
-          int? difficulty = e.recruitActivityDifficulty;
-          if (difficulty == null) return null;
-          return RecruitData(e, e.name, difficulty);
-        })
-        .nonNulls
-        .toList();
-    _recruitData = recruitData;
-  }
-  for (int i = 0; i < recruitData.length; i++) {
-    // Dynamic difficulty for certain creatures
-    if (recruitData[i].type.id == CreatureTypeIds.mutant) {
-      if (mutantsCommon) {
-        recruitData[i].difficulty = 2;
-      } else if (mutantsPossible) {
-        recruitData[i].difficulty = 6;
-      } else {
-        recruitData.removeAt(i--);
-      }
+  final mutantDifficulty = mutantsCommon ? 2 : mutantsPossible ? 6 : null;
+  return _recruitData.putIfAbsent(mutantDifficulty, () {
+    final recruits = <RecruitData>[];
+    for (final type in creatureTypes.values) {
+      if (type.recruitActivityDifficulty == null) continue;
+      final difficulty = type.id == CreatureTypeIds.mutant
+          ? mutantDifficulty
+          : type.recruitActivityDifficulty;
+      if (difficulty == null) continue;
+      recruits.add(RecruitData(type, type.name, difficulty));
     }
-  }
-  recruitData.sort(
-      (a, b) => (a.difficulty - b.difficulty) * 2 + a.name.compareTo(b.name));
-  return recruitData;
+    recruits.sort(
+        (a, b) => (a.difficulty - b.difficulty) * 2 + a.name.compareTo(b.name));
+    return recruits;
+  });
 }
