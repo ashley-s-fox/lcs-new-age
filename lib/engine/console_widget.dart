@@ -84,11 +84,9 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
       console.stale = true;
       setState(() {});
     };
-    textEditingController.addListener(() {
-      if (textEditingController.text == " ") return;
-      onTextChanged(textEditingController.text);
-      textEditingController.text = " ";
-    });
+    // Keep a leading space for backspace. Only user edits (onChanged)
+    // should emit keys, never selection changes when the field gains focus.
+    textEditingController.text = " ";
     super.initState();
   }
 

@@ -1,6 +1,7 @@
 // ignore_for_file: constant_identifier_names
 
 import 'dart:async';
+import 'dart:collection';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -23,10 +24,10 @@ class Console {
   int get height => CONSOLE_HEIGHT;
   final List<List<ConsoleChar>> buffer = List.generate(CONSOLE_HEIGHT,
       (y) => List.generate(CONSOLE_WIDTH, (x) => ConsoleChar.blank()));
-  final List<KeyEvent> keyEvents = [];
+  final _keyEvents = Queue<KeyEvent>();
   final List<ConsoleGraphic> graphics = [];
-  Completer<KeyEvent>? nextKeyEvent;
-  KeyEvent? lastKey;
+  final _readers = Queue<Completer<KeyEvent>>();
+  KeyEvent? get lastKey => _keyEvents.lastOrNull;
   bool stale = true;
   void Function() flush = () {};
 
@@ -172,45 +173,30 @@ class Console {
   }
 
   void keyEvent(KeyEvent event) {
-    lastKey = event;
-    nextKeyEvent?.complete(event);
+    if (keyEventToString(event).isEmpty) return;
+    if (_readers.isNotEmpty) {
+      // One mobile edit can deliver several characters before the waiting
+      // reader resumes. Hand off the first and buffer the rest in order.
+      _readers.removeFirst().complete(event);
+    } else if (event is! KeyRepeatEvent || _keyEvents.isEmpty) {
+      // Avoid piling up OS key repeats while the game is busy.
+      _keyEvents.addLast(event);
+    }
   }
 
-  Future<String> getkey() async {
-    flush();
-    String character = '';
-    while (character == '') {
-      while (lastKey == null) {
-        nextKeyEvent = Completer<KeyEvent>();
-        await nextKeyEvent!.future;
-        nextKeyEvent = null;
-      }
-      character = keyEventToString(lastKey!);
-      lastKey = null;
-    }
-    return character;
-  }
+  Future<String> getkey() async => keyEventToString(await getKeyEvent());
 
-  Future<KeyEvent> getKeyEvent() async {
+  Future<KeyEvent> getKeyEvent() {
     flush();
-    KeyEvent? result = lastKey;
-    while (result == null || keyEventToString(result) == '') {
-      while (lastKey == null) {
-        nextKeyEvent = Completer<KeyEvent>();
-        await nextKeyEvent!.future;
-        nextKeyEvent = null;
-      }
-      result = lastKey;
-      lastKey = null;
-    }
-    return result;
+    if (_keyEvents.isNotEmpty) return Future.value(_keyEvents.removeFirst());
+    final reader = Completer<KeyEvent>();
+    _readers.addLast(reader);
+    return reader.future;
   }
 
   String checkkey() {
     flush();
-    String character = lastKey?.character ?? '';
-    lastKey = null;
-    return character;
+    return _keyEvents.isEmpty ? '' : keyEventToString(_keyEvents.removeFirst());
   }
 
   void addGraphic(ConsoleGraphic graphic) {
