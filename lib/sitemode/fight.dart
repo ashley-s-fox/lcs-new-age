@@ -417,6 +417,15 @@ Future<void> combatRound(List<Creature> validTargets) async {
   }
 }
 
+int combatDefense(Creature target, Attack attack) {
+  final base = attack.ranged ? 10 : target.attribute(Attribute.agility);
+  final penalty = target.clothing.armor?.dodgePenalty ?? 0;
+  return base + target.skill(Skill.dodge) - penalty;
+}
+
+int accuracyModifier(Creature attacker, Attack attack) =>
+    attack.accuracyBonus - (attacker.clothing.armor?.accuracyPenalty ?? 0);
+
 /* attack handling for an individual creature and its target */
 Future<bool> attack(
   Creature a,
@@ -610,12 +619,7 @@ Future<bool> attack(
 
   // Basic roll
   int aroll = a.skillRoll(wsk, dice: Dice.d20);
-  int droll = t.skill(Skill.dodge);
-  if (attackUsed.ranged) {
-    droll += 10;
-  } else {
-    droll += t.attribute(Attribute.agility);
-  }
+  int droll = combatDefense(t, attackUsed);
   if (mode == GameMode.carChase) {
     droll = 0;
     if (t.car != null && a.car != null) {
@@ -668,8 +672,8 @@ Future<bool> attack(
   if (aroll < 0) aroll = 0;
   if (droll < 0) droll = 0;
 
-  // Weapon accuracy bonuses and penalties
-  bonus += attackUsed.accuracyBonus;
+  // Weapon and armor accuracy modifiers
+  bonus += accuracyModifier(a, attackUsed);
 
   //USE BULLETS
   int bursthits = 0; // Tracks number of hits.
