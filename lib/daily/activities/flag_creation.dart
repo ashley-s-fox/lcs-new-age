@@ -28,8 +28,14 @@ Future<void> doActivityMakeFlag(Creature cr) async {
             ? element
             : previousValue);
   }
+  if (foundCloth != null) cost ~/= 2;
+  if (ledger.funds < cost) {
+    await showMessage("${cr.name} doesn't have enough money to make a flag.");
+    cr.activity = Activity.none();
+    return;
+  }
+  ledger.subtractFunds(cost, Expense.sewingSupplies);
   if (foundCloth != null) {
-    cost = cost ~/ 2;
     if (foundCloth.stackSize > 1) {
       foundCloth.stackSize--;
     } else {
@@ -37,12 +43,6 @@ Future<void> doActivityMakeFlag(Creature cr) async {
     }
   }
 
-  if (ledger.funds < cost) {
-    await showMessage("${cr.name} doesn't have enough money to make a flag.");
-    cr.activity = Activity.none();
-    return;
-  }
-  ledger.subtractFunds(cost, Expense.sewingSupplies);
   cr.train(Skill.tailoring, flag.makeDifficulty * 2 + 1);
 
   // A single skill check: succeed and you get a flag, fail and the supplies are
