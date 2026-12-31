@@ -1,18 +1,15 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/console_widget.dart';
 import 'package:lcs_new_age/engine/engine.dart' as engine;
+import 'package:pixel_snap/material.dart';
 
 void main() {
   testWidgets('iOS keeps the keyboard target small and the console tappable', (
     tester,
   ) async {
     final oldConsole = engine.console;
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() {
-      debugDefaultTargetPlatformOverride = null;
       engine.console = oldConsole;
     });
     final console = engine.console = Console();
@@ -34,5 +31,5 @@ void main() {
     tester.testTextInput.enterText(' a');
     await tester.pump();
     expect(console.lastKey?.character, 'a');
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }
