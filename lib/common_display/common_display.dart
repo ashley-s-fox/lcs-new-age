@@ -649,15 +649,12 @@ Future<void> pagedInterface({
     int c = await getKey();
     if (isPageUp(c) && page > 0) page--;
     if (isPageDown(c) && (page + 1) * pageSize < count) page++;
-    if (c >= Key.a && c < Key.a + pageSize) {
-      int index = page * pageSize ~/ linesPerOption + c - Key.a;
-      if (index < count) {
-        if (await onChoice(index)) {
-          return;
-        } else {
-          continue;
-        }
-      }
+    // count and pageSize are in rows. A two-row weapon has one shortcut.
+    final row = (c - Key.a) * linesPerOption;
+    final absoluteRow = page * pageSize + row;
+    if (row >= 0 && row < pageSize && absoluteRow < count) {
+      if (await onChoice(absoluteRow ~/ linesPerOption)) return;
+      continue;
     }
     if (onOtherKey != null && onOtherKey(c)) return;
     if (isBackKey(c)) return;
