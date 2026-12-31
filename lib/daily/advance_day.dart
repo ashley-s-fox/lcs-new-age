@@ -666,30 +666,35 @@ Future<Creature?> _promoteSubordinates(Creature cr) async {
   return newboss;
 }
 
-Future<void> _dailyHealing() async {
-  // Healing - determine medical support at each location
-  Map<Site, int> medical = {}, injuries = {};
+Map<Site, int> medicalSupportBySite() {
+  final medical = <Site, int>{};
   for (Site site in sites) {
     medical[site] = 0;
-    injuries[site] = 0;
     if (site.controller != SiteController.lcs) medical[site] = 6;
     // Hospital is equal to a skill 16 liberal
     if (site.type == SiteType.universityHospital) medical[site] = 16;
   }
+
+  // foodDaysLeft counts the whole roster. Check only besieged sites and
+  // reuse the result until this pass ends, before any patients move.
+  final starving = <Site, bool>{};
   for (Creature p in pool) {
-    // First pass is to identify medics
-    if (!p.alive) continue;
-    if (p.inHiding) continue;
-    if (p.sleeperAgent) continue;
-    if (p.site != null) {
-      // Don't let starving locations heal
-      if (p.site!.foodDaysLeft < 1 && p.site!.siege.underSiege) continue;
-      // Anyone present can help heal, but only the highest skill matters
-      if ((medical[p.site] ?? 0) < p.skill(Skill.firstAid)) {
-        medical[p.site!] = p.skill(Skill.firstAid);
-      }
+    if (!p.alive || p.inHiding || p.sleeperAgent) continue;
+    final site = p.site;
+    if (site == null) continue;
+    final skill = p.skill(Skill.firstAid);
+    if (skill <= (medical[site] ?? 0)) continue;
+    if (site.siege.underSiege && (starving[site] ??= site.foodDaysLeft < 1)) {
+      continue;
     }
+    medical[site] = skill;
   }
+  return medical;
+}
+
+Future<void> _dailyHealing() async {
+  final medical = medicalSupportBySite();
+  final injuries = {for (final site in medical.keys) site: 0};
 
   //HEAL PEOPLE AND TRAIN
   for (Creature p in pool) {
