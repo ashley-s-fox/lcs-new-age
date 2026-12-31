@@ -1020,6 +1020,12 @@ int damagemod(
   return damamount;
 }
 
+int rollTorsoWound(int ribs, {required bool bruiseOnly}) {
+  // Cases 0–9 cover the spine and organs. Cases 10–13 are rib wounds.
+  final roll = lcsRandom(10 + (ribs > 0 ? 4 : 0));
+  return bruiseOnly ? 11 : roll;
+}
+
 Future<void> hit(
   Creature a,
   Creature t,
@@ -1414,10 +1420,7 @@ Future<void> hit(
         clearMessageArea();
         setColor(a.align.color);
 
-        int roll = lcsRandom(10 + body.ribs > 0 ? 4 : 0);
-        if (bruiseOnly) roll = 11;
-
-        switch (roll) {
+        switch (rollTorsoWound(body.ribs, bruiseOnly: bruiseOnly)) {
           case 0:
             if (!body.brokenUpperSpine && breakdam) {
               mvaddstr(9, 1, target.name);
