@@ -52,7 +52,7 @@ Future<void> advanceDay() async {
   await soloActivities(disbanding);
   if (!disbanding) await _dailyHealing();
   await dispersalCheck();
-  await _doRent();
+  await collectRent();
   await meetWithPotentialRecruits();
   if (!disbanding) await doDates();
   await _ageThings();
@@ -1009,17 +1009,25 @@ Future<void> advanceLocations() async {
   }
 }
 
-Future<void> _doRent() async {
+Future<void> collectRent() async {
   if (day == 3 && !disbanding) {
-    for (Site l in sites) {
-      bool liberalLandlord = pool.any(
-        (p) =>
-            p.alive &&
-            p.sleeperAgent &&
-            p.type.id == CreatureTypeIds.landlord &&
-            p.workSite == l,
-      );
-      if (liberalLandlord) {
+    final allSites = sites;
+    if (allSites.isEmpty) return;
+
+    // A landlord covers their workplace, even if they are staying elsewhere.
+    // Resolve those sites once instead of searching the pool at every address.
+    final freeRentSites = pool
+        .where(
+          (p) =>
+              p.alive &&
+              p.sleeperAgent &&
+              p.type.id == CreatureTypeIds.landlord,
+        )
+        .map((p) => p.workSite)
+        .nonNulls
+        .toSet();
+    for (Site l in allSites) {
+      if (freeRentSites.contains(l)) {
         l.controller = SiteController.lcs;
         l.rent = 0;
         continue;
