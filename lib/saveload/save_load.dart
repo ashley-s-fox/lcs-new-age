@@ -360,29 +360,29 @@ Future<void> saveGameFile(SaveFile saveFile) async {
   await _storage.saveGame(saveFile);
 }
 
-Future<List<SaveFile>> loadGameList() async {
-  final List<String> gameIds = await _storage.listGameIds();
-  List<SaveFile> saveFiles = [];
-
-  for (final gameId in gameIds) {
-    final saveFile = await _storage.loadGame(gameId);
-    if (saveFile != null) {
-      try {
-        final GameState gameState = GameState.fromJson(saveFile.saveData);
-        saveFiles.add(SaveFile(
-          version: saveFile.version,
-          saveData: saveFile.saveData,
-          lastPlayed: saveFile.lastPlayed,
-          gameId: saveFile.gameId,
-          gameState: gameState,
-        ));
-      } catch (e) {
-        debugPrint('Error loading save game $gameId: $e');
-        saveFiles.add(saveFile);
-      }
-    }
+Future<SaveFile?> loadSaveById(String gameId) async {
+  final save = await _storage.loadGame(gameId);
+  if (save == null) return null;
+  try {
+    return SaveFile(
+      version: save.version,
+      saveData: save.saveData,
+      lastPlayed: save.lastPlayed,
+      gameId: save.gameId,
+      gameState: GameState.fromJson(save.saveData),
+    );
+  } catch (e) {
+    debugPrint('Error loading save game $gameId: $e');
+    return save;
   }
+}
 
+Future<List<SaveFile>> loadGameList() async {
+  final saveFiles = <SaveFile>[];
+  for (final gameId in await _storage.listGameIds()) {
+    final save = await loadSaveById(gameId);
+    if (save != null) saveFiles.add(save);
+  }
   return saveFiles;
 }
 
