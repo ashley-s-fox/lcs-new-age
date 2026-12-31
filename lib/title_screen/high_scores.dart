@@ -236,7 +236,7 @@ Future<void> viewHighScores([HighScore? yourScore]) async {
 }
 
 /* loads the high scores file */
-Future<HighScores> loadHighScores() async {
+Future<HighScores> loadHighScores({List<SaveFile>? savedGames}) async {
   final prefs = await SharedPreferences.getInstance();
   final int loadversion = prefs.getInt("scoreVersion") ?? -1;
   HighScores highScores;
@@ -257,7 +257,7 @@ Future<HighScores> loadHighScores() async {
   }
 
   // Load high scores from saved games
-  final List<SaveFile> saveFiles = await loadGameList();
+  final saveFiles = savedGames ?? await loadGameList();
   for (final saveFile in saveFiles) {
     if (saveFile.gameState != null) {
       final GameState gameState = saveFile.gameState!;
@@ -283,7 +283,9 @@ Future<HighScores> loadHighScores() async {
 }
 
 Future<HighScore> saveHighScore(Ending ending) async {
-  HighScores highScores = await loadHighScores();
+  // Active saves contribute to displayed totals only. At game over even
+  // this campaign's last autosave is still on disk.
+  final highScores = await loadHighScores(savedGames: const []);
 
   //MERGE THE STATS
   highScores.universalRecruits += stats.recruits;
