@@ -22,6 +22,8 @@ Future<void> doActivityRepairClothing(Creature cr) async {
     }
 
     Clothing? bestScore(Clothing? a, Clothing b) {
+      // Older saves can contain empty stacks left by previous repairs.
+      if (b.stackSize <= 0) return a;
       if (a == null) {
         if (score(b) > 0) return b;
         return null;
@@ -43,7 +45,7 @@ Future<void> doActivityRepairClothing(Creature cr) async {
     cr.train(Skill.tailoring, 5);
   }
 
-  if (pile && armor.stackSize > 0) {
+  if (pile && armor.stackSize > 1) {
     Item newArmor = armor.split(1);
     cr.base!.loot.add(newArmor);
     armor = newArmor as Clothing;
