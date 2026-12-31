@@ -29,6 +29,27 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 Map<String, Shop> shopTypes = {};
 
+/// Sell matching stacks in one pass, leaving unsold equipment in its old order.
+int pawnAll(List<Item> inventory, int key) {
+  final bool Function(Item)? matches = switch (key) {
+    Key.w => (item) => item.isWeapon,
+    Key.c => (item) => item.isClothing,
+    Key.a => (item) => item.isAmmo,
+    Key.l => (item) => item is Loot && !item.type.noQuickFencing,
+    _ => null,
+  };
+  if (matches == null) return 0;
+
+  int proceeds = 0;
+  inventory.removeWhere((item) {
+    if (!item.isForSale || !matches(item)) return false;
+    // Fractional ammo prices are rounded per stack, not per sale.
+    proceeds += item.stackFenceValue.round();
+    return true;
+  });
+  return proceeds;
+}
+
 abstract class ShopOption {
   bool display() => true;
   String halfscreenDescription() => description ?? "";
@@ -536,43 +557,14 @@ class Shop extends ShopOption {
         if (await getKey() != Key.y) c = 0; //no sale
       }
 
-      if ((c == Key.w ||
-              c == Key.c ||
-              c == Key.l ||
-              c == Key.a ||
-              c == Key.f) &&
-          lootAvailable) {
-        int fenceamount = 0;
-
-        if (c == Key.f) {
-          fenceamount = await fenceselect(customers);
-        } else {
-          for (Item loot in base.loot.where((i) => i.isForSale).toList()) {
-            if (c == Key.w && loot.isWeapon) {
-              fenceamount += loot.stackFenceValue.round();
-              base.loot.remove(loot);
-            } else if (c == Key.c && loot.isClothing) {
-              fenceamount += loot.stackFenceValue.round();
-              base.loot.remove(loot);
-            } else if (c == Key.a && loot.isAmmo) {
-              fenceamount += loot.stackFenceValue.round();
-              base.loot.remove(loot);
-            } else if (c == Key.l && loot.isLoot) {
-              if (!(loot as Loot).type.noQuickFencing) {
-                fenceamount += loot.stackFenceValue.round();
-                base.loot.remove(loot);
-              }
-            }
-          }
-        }
-
-        if (fenceamount > 0) {
-          mvaddstrc(8, 1, white, "You add \$$fenceamount to Liberal Funds.");
-
-          await getKey();
-
-          ledger.addFunds(fenceamount, Income.pawn);
-        }
+      if (!lootAvailable) continue;
+      final proceeds = c == Key.f
+          ? await fenceselect(customers)
+          : pawnAll(base.loot, c);
+      if (proceeds > 0) {
+        mvaddstrc(8, 1, white, "You add \$$proceeds to Liberal Funds.");
+        await getKey();
+        ledger.addFunds(proceeds, Income.pawn);
       }
     }
   }
