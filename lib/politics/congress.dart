@@ -193,7 +193,7 @@ Future<void> congress() async {
 
       if (l == house.length - 1) {
         if (yesVotesHouse > house.length / 2) yesWinHouse = true;
-        if (yesVotesHouse > house.length * 2 / 3) {
+        if (yesVotesHouse >= house.length * 2 / 3) {
           billStatus[c] = BillStatus.vetoOverride;
         }
       }
