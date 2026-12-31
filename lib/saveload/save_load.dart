@@ -318,6 +318,33 @@ Future<void> backupSave(SaveFile selectedSave) async {
   );
 }
 
+SaveFile decodeSaveForImport(Uint8List? bytes) {
+  if (bytes == null) {
+    throw const FormatException('Could not read the selected file.');
+  }
+  final Map<String, dynamic> data = jsonDecode(utf8.decode(bytes));
+  final save = SaveFile.fromJson(data);
+  if (save.version.split('.').any((part) => int.tryParse(part) == null)) {
+    throw const FormatException('Invalid save version.');
+  }
+
+  // Constructors allocate IDs from the global game. Validate against a
+  // scratch world so a rejected import cannot advance the current counters.
+  final previous = gameState;
+  try {
+    gameState = GameState();
+    final state = GameState.fromJson(save.saveData);
+    if (state.uniqueGameId.toString() != save.gameId) {
+      throw const FormatException('The campaign and save IDs do not match.');
+    }
+    gameState = state;
+    applyBugFixes(save.version);
+  } finally {
+    gameState = previous;
+  }
+  return save;
+}
+
 Future<SaveFile?> importSave() async {
   FilePickerResult? result = await FilePicker.platform.pickFiles(
     type: FileType.custom,
@@ -326,11 +353,8 @@ Future<SaveFile?> importSave() async {
     dialogTitle: "Select an LCS: New Age Save File",
   );
   if (result != null) {
-    Uint8List fileBytes = result.files.single.bytes!;
-    String json = const Utf8Decoder().convert(fileBytes);
     try {
-      final Map<String, dynamic> saveData = jsonDecode(json);
-      final SaveFile saveFile = SaveFile.fromJson(saveData);
+      final saveFile = decodeSaveForImport(result.files.single.bytes);
       await saveGameFile(saveFile);
       erase();
       mvaddstrc(1, 1, lightGray, "Save imported successfully.");
