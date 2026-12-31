@@ -56,10 +56,10 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
     final previous = _hoverKey;
     hoverX = x;
     hoverY = y;
-    // The highlight covers every cell with this key. Keep the existing
-    // iOS redraw on cell changes: WebKit can still show the previous frame
+    // On native desktop the highlight only changes with the key. Keep
+    // browser and mobile redraws: WebKit can still show the previous frame
     // when the pointer moves across an unhighlighted part of the console.
-    if (defaultTargetPlatform == TargetPlatform.iOS || _hoverKey != previous) {
+    if (kIsWeb || _isMobile || _hoverKey != previous) {
       setState(() {});
     }
   }

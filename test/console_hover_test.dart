@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/engine/console.dart';
@@ -8,7 +8,7 @@ import 'package:pixel_snap/material.dart';
 
 void main() {
   testWidgets(
-    'hover skips redundant redraws except on iOS',
+    'hover skips redundant redraws on native desktop',
     (tester) async {
       final oldConsole = engine.console;
       addTearDown(() => engine.console = oldConsole);
@@ -41,14 +41,15 @@ void main() {
         return tester.widget<RichText>(text);
       }
 
-      final ios = defaultTargetPlatform == TargetPlatform.iOS;
+      final skipRedraw =
+          !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
       final blank = await hover(0);
       final nextBlank = await hover(1);
-      expect(nextBlank, ios ? isNot(same(blank)) : same(blank));
+      expect(nextBlank, skipRedraw ? same(blank) : isNot(same(blank)));
       final a = await hover(2);
       expect(a, isNot(same(nextBlank)));
       final nextA = await hover(3);
-      expect(nextA, ios ? isNot(same(a)) : same(a));
+      expect(nextA, skipRedraw ? same(a) : isNot(same(a)));
       final b = await hover(4);
       expect(b, isNot(same(nextA)));
       expect(await hover(5), isNot(same(b)));
@@ -56,6 +57,7 @@ void main() {
     variant: const TargetPlatformVariant({
       TargetPlatform.windows,
       TargetPlatform.iOS,
+      TargetPlatform.android,
     }),
   );
 }
