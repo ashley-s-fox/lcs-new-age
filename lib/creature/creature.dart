@@ -538,7 +538,7 @@ class Creature {
     }
     // Sneaking around with a lit torch lol
     if (weapon.type.idName == "WEAPON_TORCH") {
-      stealth = 0;
+      value = 0;
     }
     return value;
   }
