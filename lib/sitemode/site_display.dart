@@ -49,6 +49,65 @@ bool _lineOfSight(int x, int y, int z) {
   return true;
 }
 
+/// Special tiles share their captions except for the shorter office name
+/// and two rooms that only one of the map layouts labels.
+String siteSpecialLabel(TileSpecial special, {required bool smallMap}) =>
+    switch (special) {
+      TileSpecial.none ||
+      TileSpecial.clubBouncer ||
+      TileSpecial.clubBouncerSecondVisit ||
+      TileSpecial.securityCheckpoint ||
+      TileSpecial.securityMetalDetectors ||
+      TileSpecial.securitySecondVisit => "",
+      TileSpecial.cagedRabbits => "Caged Animals",
+      TileSpecial.cagedMonsters => "Caged \"Animals\"",
+      TileSpecial.policeStationLockup => "Police Detention Room",
+      TileSpecial.courthouseLockup => "Courthouse Jail",
+      TileSpecial.courthouseJuryRoom => "Jury Room",
+      TileSpecial.prisonControl ||
+      TileSpecial.prisonControlLow ||
+      TileSpecial.prisonControlMedium ||
+      TileSpecial.prisonControlHigh => "Prison Control Room",
+      TileSpecial.intelSupercomputer => "Supercomputer",
+      TileSpecial.sweatshopEquipment => "Textile Equipment",
+      TileSpecial.polluterEquipment => "Factory Equipment",
+      TileSpecial.labEquipment => "Lab Equipment",
+      TileSpecial.nuclearControlRoom => "Reactor Control Room",
+      TileSpecial.ceoSafe ||
+      TileSpecial.corporateFiles ||
+      TileSpecial.nursingHomeFiles ||
+      TileSpecial.insuranceFiles => "Safe",
+      TileSpecial.ceoOffice => "CEO's Study",
+      TileSpecial.radioBroadcastStudio => "Radio Broadcast Room",
+      TileSpecial.cableBroadcastStudio => "News Broadcast Studio",
+      TileSpecial.apartmentLandlord => "Landlord's Office",
+      TileSpecial.signOne ||
+      TileSpecial.signTwo ||
+      TileSpecial.signThree => "Sign",
+      TileSpecial.table => "Table",
+      TileSpecial.computer => "Computer",
+      TileSpecial.tent => "Tent",
+      TileSpecial.parkBench => "Bench",
+      TileSpecial.stairsUp => "Stairs Up",
+      TileSpecial.stairsDown => "Stairs Down",
+      TileSpecial.armory => "Armory",
+      TileSpecial.displayCase => "Display Case",
+      TileSpecial.bankVault => "Bank Vault",
+      TileSpecial.bankTeller => "Bank Teller",
+      TileSpecial.bankMoney => "Oh Wow So Much Money",
+      TileSpecial.ccsBoss => "CCS Boss",
+      TileSpecial.ovalOfficeNW ||
+      TileSpecial.ovalOfficeNE ||
+      TileSpecial.ovalOfficeSW ||
+      TileSpecial.ovalOfficeSE =>
+        smallMap ? "President's Office" : "The Office of the President",
+      TileSpecial.nursingHomeManager => "Manager's Office",
+      TileSpecial.nursingHomePatient => "Patient's Room",
+      TileSpecial.nursingHomePatientDone => smallMap ? "Patient's Room" : "",
+      TileSpecial.insuranceCEO => smallMap ? "" : "CEO's Office",
+      TileSpecial.insuranceClaimsTerminal => "Claims Terminal",
+    };
+
 // Prints the map graphics in the bottom right of the screen
 void printSiteMap(int x, int y, int z) {
   int xscreen, xsite, yscreen, ysite;
@@ -81,91 +140,10 @@ void printSiteMap(int x, int y, int z) {
     }
   }
 
-  //PRINT SPECIAL
-  String str;
-  switch (levelMap[locx][locy][locz].special) {
-    case TileSpecial.cagedRabbits:
-      str = "Caged Animals";
-    case TileSpecial.nuclearControlRoom:
-      str = "Reactor Control Room";
-    case TileSpecial.cagedMonsters:
-      str = "Caged \"Animals\"";
-    case TileSpecial.policeStationLockup:
-      str = "Police Detention Room";
-    case TileSpecial.courthouseLockup:
-      str = "Courthouse Jail";
-    case TileSpecial.courthouseJuryRoom:
-      str = "Jury Room";
-    case TileSpecial.prisonControl:
-    case TileSpecial.prisonControlLow:
-    case TileSpecial.prisonControlMedium:
-    case TileSpecial.prisonControlHigh:
-      str = "Prison Control Room";
-    case TileSpecial.intelSupercomputer:
-      str = "Supercomputer";
-    case TileSpecial.sweatshopEquipment:
-      str = "Textile Equipment";
-    case TileSpecial.polluterEquipment:
-      str = "Factory Equipment";
-    case TileSpecial.labEquipment:
-      str = "Lab Equipment";
-    case TileSpecial.armory:
-      str = "Armory";
-    case TileSpecial.nursingHomeManager:
-      str = "Manager's Office";
-    case TileSpecial.insuranceCEO:
-      str = "CEO's Office";
-    case TileSpecial.ceoOffice:
-      str = "CEO's Study";
-    case TileSpecial.ceoSafe:
-    case TileSpecial.corporateFiles:
-    case TileSpecial.nursingHomeFiles:
-    case TileSpecial.insuranceFiles:
-      str = "Safe";
-    case TileSpecial.insuranceClaimsTerminal:
-      str = "Claims Terminal";
-    case TileSpecial.nursingHomePatient:
-      str = "Patient's Room";
-    case TileSpecial.radioBroadcastStudio:
-      str = "Radio Broadcast Room";
-    case TileSpecial.cableBroadcastStudio:
-      str = "News Broadcast Studio";
-    case TileSpecial.apartmentLandlord:
-      str = "Landlord's Office";
-    case TileSpecial.signOne:
-    case TileSpecial.signTwo:
-    case TileSpecial.signThree:
-      str = "Sign";
-    case TileSpecial.displayCase:
-      str = "Display Case";
-    case TileSpecial.stairsUp:
-      str = "Stairs Up";
-    case TileSpecial.stairsDown:
-      str = "Stairs Down";
-    case TileSpecial.table:
-      str = "Table";
-    case TileSpecial.tent:
-      str = "Tent";
-    case TileSpecial.computer:
-      str = "Computer";
-    case TileSpecial.parkBench:
-      str = "Bench";
-    case TileSpecial.bankVault:
-      str = "Bank Vault";
-    case TileSpecial.bankTeller:
-      str = "Bank Teller";
-    case TileSpecial.bankMoney:
-      str = "Oh Wow So Much Money";
-    case TileSpecial.ccsBoss:
-      str = "CCS Boss";
-    case TileSpecial.ovalOfficeNW:
-    case TileSpecial.ovalOfficeNE:
-    case TileSpecial.ovalOfficeSW:
-    case TileSpecial.ovalOfficeSE:
-      str = "The Office of the President";
-    default:
-      str = "";
-  }
+  final str = siteSpecialLabel(
+    levelMap[locx][locy][locz].special,
+    smallMap: false,
+  );
   if (levelMap[locx][locy][locz].special != TileSpecial.none) {
     mvaddstrc(24, 67 - (str.length >> 1), white, str);
   }
@@ -459,90 +437,10 @@ void printSiteMapSmall(int x, int y, int z) {
     }
   }
 
-  //PRINT SPECIAL
-  String str;
-  switch (levelMap[locx][locy][locz].special) {
-    case TileSpecial.cagedRabbits:
-      str = "Caged Animals";
-    case TileSpecial.nuclearControlRoom:
-      str = "Reactor Control Room";
-    case TileSpecial.cagedMonsters:
-      str = "Caged \"Animals\"";
-    case TileSpecial.policeStationLockup:
-      str = "Police Detention Room";
-    case TileSpecial.courthouseLockup:
-      str = "Courthouse Jail";
-    case TileSpecial.courthouseJuryRoom:
-      str = "Jury Room";
-    case TileSpecial.prisonControl:
-    case TileSpecial.prisonControlLow:
-    case TileSpecial.prisonControlMedium:
-    case TileSpecial.prisonControlHigh:
-      str = "Prison Control Room";
-    case TileSpecial.intelSupercomputer:
-      str = "Supercomputer";
-    case TileSpecial.sweatshopEquipment:
-      str = "Textile Equipment";
-    case TileSpecial.polluterEquipment:
-      str = "Factory Equipment";
-    case TileSpecial.labEquipment:
-      str = "Lab Equipment";
-    case TileSpecial.armory:
-      str = "Armory";
-    case TileSpecial.ceoOffice:
-      str = "CEO's Study";
-    case TileSpecial.ceoSafe:
-    case TileSpecial.corporateFiles:
-    case TileSpecial.nursingHomeFiles:
-    case TileSpecial.insuranceFiles:
-      str = "Safe";
-    case TileSpecial.insuranceClaimsTerminal:
-      str = "Claims Terminal";
-    case TileSpecial.radioBroadcastStudio:
-      str = "Radio Broadcast Room";
-    case TileSpecial.cableBroadcastStudio:
-      str = "News Broadcast Studio";
-    case TileSpecial.apartmentLandlord:
-      str = "Landlord's Office";
-    case TileSpecial.signOne:
-    case TileSpecial.signTwo:
-    case TileSpecial.signThree:
-      str = "Sign";
-    case TileSpecial.displayCase:
-      str = "Display Case";
-    case TileSpecial.stairsUp:
-      str = "Stairs Up";
-    case TileSpecial.stairsDown:
-      str = "Stairs Down";
-    case TileSpecial.table:
-      str = "Table";
-    case TileSpecial.tent:
-      str = "Tent";
-    case TileSpecial.computer:
-      str = "Computer";
-    case TileSpecial.parkBench:
-      str = "Bench";
-    case TileSpecial.bankVault:
-      str = "Bank Vault";
-    case TileSpecial.bankTeller:
-      str = "Bank Teller";
-    case TileSpecial.bankMoney:
-      str = "Oh Wow So Much Money";
-    case TileSpecial.ccsBoss:
-      str = "CCS Boss";
-    case TileSpecial.ovalOfficeNW:
-    case TileSpecial.ovalOfficeNE:
-    case TileSpecial.ovalOfficeSW:
-    case TileSpecial.ovalOfficeSE:
-      str = "President's Office";
-    case TileSpecial.nursingHomePatient:
-    case TileSpecial.nursingHomePatientDone:
-      str = "Patient's Room";
-    case TileSpecial.nursingHomeManager:
-      str = "Manager's Office";
-    default:
-      str = "";
-  }
+  final str = siteSpecialLabel(
+    levelMap[locx][locy][locz].special,
+    smallMap: true,
+  );
   move(23, 57);
   if (str != "") {
     addstrc(yellow, str);
