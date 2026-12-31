@@ -220,16 +220,11 @@ Future<bool> heyIWantToRentARoom(Creature a, Creature tk) async {
   clearSceneAreas();
 
   while (true) {
-    int c = Key.a;
-
     setColor(ledger.funds >= rent ? white : darkGray);
     addOptionText(11, 1, "A", "A - Accept.");
     addOptionText(12, 1, "B", "B - Decline.");
-    addOptionText(13, 1, "C", "C - Threaten the landlord.");
 
-    c = await getKey();
-
-    switch (c) {
+    switch (await getKey()) {
       case Key.a: // Accept rent deal
         if (ledger.funds < rent) break;
 
@@ -278,75 +273,6 @@ Future<bool> heyIWantToRentARoom(Creature a, Creature tk) async {
         await getKey();
 
         return true;
-
-      case Key.c: // Threaten landlord
-        clearSceneAreas();
-        setColor(white);
-        Creature? armedLiberal = activeSquad?.members
-            .firstWhereOrNull((c) => c.weapon.type.threatening);
-        if (armedLiberal != null) {
-          mvaddstr(9, 1, armedLiberal.name);
-          addstr(" brandishes the ");
-          addstr(armedLiberal.weapon.getName(sidearm: true));
-          addstr(".");
-
-          await getKey();
-          clearSceneAreas();
-        }
-        mvaddstr(9, 1, "${a.name} says, ");
-        mvaddstrc(10, 1, lightGreen,
-            "\"What's the price for the Liberal Crime Squad?\"");
-
-        await getKey();
-
-        int roll = a.skillRoll(Skill.persuasion);
-        int difficulty = Difficulty.formidable;
-
-        if (!lcsInPublicEye) {
-          difficulty += DifficultyModifier.aLittleHarder;
-        }
-        if (armedLiberal == null) {
-          difficulty += DifficultyModifier.aLittleHarder;
-        }
-
-        if (roll < difficulty - 4) {
-          mvaddstrc(12, 1, white, tk.name);
-          addstr(" responds, ");
-          mvaddstrc(13, 1, lightBlue, "\"I think you'd better leave.\"");
-          setColor(white);
-          addstr(" <crosses arms>");
-
-          await getKey();
-
-          tk.isWillingToTalk = false;
-          return true;
-        } else {
-          mvaddstrc(12, 1, white, tk.name);
-          addstr(" responds, ");
-          mvaddstrc(13, 1, lightBlue, "\"Jesus... it's yours...\"");
-
-          await getKey();
-
-          int rent;
-
-          // Either he calls the cops or it's yours for free
-          if (roll < difficulty) {
-            addPotentialCrime(squad, Crime.extortion);
-            activeSite!.siege.timeUntilCops = 2;
-            rent = 100000000000000; // 100 trillion to guarantee eviction
-          } else {
-            rent = 0;
-          }
-
-          activeSite!.rent = rent;
-          activeSite!.newRental = true;
-          activeSite!.controller = SiteController.lcs;
-
-          for (var c in squad) {
-            c.base = activeSite;
-          }
-          return true;
-        }
     }
   }
 }
