@@ -53,7 +53,7 @@ class NewsStory {
   @JsonKey(defaultValue: -1)
   int locId = -1;
   @JsonKey(includeFromJson: false, includeToJson: false)
-  Site? get loc => sites.firstWhereOrNull((element) => element.id == locId);
+  Site? get loc => gameState.siteById(locId);
   set loc(Site? l) => locId = l?.id ?? -1;
   @JsonKey(defaultValue: 0)
   int priority = 0;
