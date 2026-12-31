@@ -1036,7 +1036,7 @@ Future<void> assignNewBasesToTheSquadless() async {
       pageLib++;
     }
     //PAGE DOWN (locations)
-    if (c == Key.num0 && (pageLoc + 1) * 9 < temploc.length) {
+    if (c == Key.num0 && temploc.length > 9) {
       pageLoc = (pageLoc + 1) % (temploc.length / 9).ceil();
     }
     if (c >= Key.a && c <= Key.s) {

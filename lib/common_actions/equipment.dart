@@ -455,7 +455,7 @@ Future<void> equipmentBaseAssign() async {
       pageLoot++;
     }
     //PAGE DOWN (locations)
-    if (c == Key.num0 && (pageLoc + 1) * 9 < bases.length) {
+    if (c == Key.num0 && bases.length > 9) {
       pageLoc = (pageLoc + 1) % (bases.length / 9).ceil();
     }
 
