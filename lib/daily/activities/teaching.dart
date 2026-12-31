@@ -69,6 +69,7 @@ Future<void> doActivityTeach(List<Creature> teachers) async {
     Iterable<String> siteIds = locations.map((s) => s.idString);
     for (Creature p in pool) {
       if (p != teacher &&
+          p.alive &&
           siteIds.contains(p.locationId) &&
           p.align == Alignment.liberal &&
           (p.sleeperAgent || !siteIdsInJusticeSystem.contains(p.locationId)) &&
