@@ -124,6 +124,10 @@ class SaveFile {
 
   final String gameId;
   final String version;
+  // Some migrated saves use "ERROR" when the version was missing.
+  bool get hasValidVersion =>
+      version.split('.').every((part) => int.tryParse(part) != null);
+
   final Map<String, dynamic> saveData;
   final DateTime? lastPlayed;
   @JsonKey(includeToJson: false, includeFromJson: false)
@@ -189,7 +193,10 @@ Future<bool> loadGameMenu() async {
           mvaddstr(y, 4, inGameDate);
           mvaddstr(y, 20, founder);
           mvaddstr(y, 50, lastPlayedStr);
-          if (compareVersionStrings(version, "1.2.0") < 0) {
+          if (!saveFile.hasValidVersion) {
+            setColor(red);
+            version = "Unknown";
+          } else if (compareVersionStrings(version, "1.2.0") < 0) {
             setColor(orange);
           } else {
             setColor(lightGray);
@@ -229,7 +236,11 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   String brokenText = broken ? "Conservatively Broken " : "";
   erase();
   int y = 3;
-  if (!broken && compareVersionStrings(selectedSave.version, "1.2.0") < 0) {
+  final knownVersion = selectedSave.hasValidVersion;
+  if (!knownVersion) {
+    mvaddstrc(y++, 1, orange,
+        "Unknown save version. Export a copy to inspect or repair its metadata.");
+  } else if (!broken && compareVersionStrings(selectedSave.version, "1.2.0") < 0) {
     brokenText = "Outdated (${selectedSave.version}) ";
     setColor(orange);
     mvaddstr(y++, 1,
@@ -242,14 +253,16 @@ Future<bool> loadGame(SaveFile selectedSave) async {
     y++;
   }
   mvaddstrc(1, 1, lightGray, "Manage ${brokenText}Saved Game");
-  addOptionText(y++, 1, "L",
-      "L - ${selectedSave.gameState != null ? "Load Game" : "Load Game (Crash Report Expected)"}");
+  if (knownVersion) {
+    addOptionText(y++, 1, "L",
+        "L - ${selectedSave.gameState != null ? "Load Game" : "Load Game (Crash Report Expected)"}");
+  }
   addOptionText(y++, 1, "D", "D - Delete Save");
   addOptionText(y++, 1, "E", "E - Export Save File");
   mvaddstr(++y, 1, "Press the key for the action you want to take.");
   while (true) {
     int c = await getKey();
-    if (c == Key.l) {
+    if (c == Key.l && knownVersion) {
       return await loadGameFromSave(selectedSave);
     } else if (c == Key.d) {
       await deleteSave(selectedSave);
@@ -263,6 +276,7 @@ Future<bool> loadGame(SaveFile selectedSave) async {
 }
 
 Future<bool> loadGameFromSave(SaveFile selectedSave) async {
+  if (!selectedSave.hasValidVersion) return false;
   if (selectedSave.gameState == null) {
     debugPrint("Generating crash report from ${selectedSave.version}");
     gameState = GameState.fromJson(selectedSave.saveData);
