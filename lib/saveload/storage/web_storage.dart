@@ -38,6 +38,20 @@ class WebStorage implements GameStorage {
   }
 
   @override
+  Future<bool> saveGameIfAbsent(SaveFile saveFile) async {
+    // Keep the check and insert in one transaction across browser tabs.
+    final txn = _database.transaction(_storeName, idbModeReadWrite);
+    final store = txn.objectStore(_storeName);
+    try {
+      if (await store.count(saveFile.gameId) != 0) return false;
+      await store.add(jsonEncode(saveFile.toJson()), saveFile.gameId);
+      return true;
+    } finally {
+      await txn.completed;
+    }
+  }
+
+  @override
   Future<SaveFile?> loadGame(String gameId) async {
     final txn = _database.transaction(_storeName, idbModeReadOnly);
     final store = txn.objectStore(_storeName);

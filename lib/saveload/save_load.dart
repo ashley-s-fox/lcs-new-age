@@ -33,61 +33,56 @@ late GameStorage _storage;
 Future<void> initStorage() async {
   _storage = createGameStorage();
   await _storage.init();
-
-  // Check if we've already migrated
-  final prefs = await SharedPreferences.getInstance();
-  final bool hasMigrated = prefs.getBool('has_migrated_to_indexeddb') ?? false;
-
-  if (!hasMigrated) {
-    final bool migrated = await _migrateFromSharedPreferences();
-    if (migrated) {
-      await prefs.setBool('has_migrated_to_indexeddb', true);
-    }
-  }
+  await migrateLegacySaves(await SharedPreferences.getInstance(), _storage);
 }
 
-Future<bool> _migrateFromSharedPreferences() async {
-  final prefs = await SharedPreferences.getInstance();
-  final List<String>? saveGameIds = prefs.getStringList("savedGameIds");
-  if (saveGameIds == null) return true;
+Future<void> migrateLegacySaves(
+  SharedPreferences prefs,
+  GameStorage storage,
+) async {
+  const completed = 'has_migrated_to_indexeddb';
+  if (prefs.getBool(completed) ?? false) return;
 
-  bool migrationSuccessful = true;
-  for (final gameId in saveGameIds) {
-    final String? version = prefs.getString("gameVersion$gameId");
-    final String? savedGame = prefs.getString("savedGame$gameId");
-    final String? lastPlayed = prefs.getString("lastPlayed$gameId");
-
-    if (savedGame != null) {
-      final DateTime? lastPlayedDate =
-          lastPlayed != null ? DateTime.tryParse(lastPlayed) : null;
-      try {
-        final saveFile = SaveFile(
-          version: version ?? "ERROR",
-          saveData: jsonDecode(savedGame),
-          gameId: gameId,
-          lastPlayed: lastPlayedDate,
-        );
-        await _storage.saveGame(saveFile);
-      } catch (e) {
-        debugPrint('Error migrating save game $gameId: $e');
-        migrationSuccessful = false;
+  final ids = prefs.getStringList('savedGameIds') ?? <String>[];
+  final pending = <String>[];
+  final imported = <String>[];
+  for (final gameId in ids.toSet()) {
+    try {
+      final version = prefs.getString('gameVersion$gameId');
+      final savedGame = prefs.getString('savedGame$gameId');
+      final lastPlayed = prefs.getString('lastPlayed$gameId');
+      if (savedGame == null ||
+          version == null ||
+          version.split('.').any((part) => int.tryParse(part) == null)) {
+        throw const FormatException('Missing save data or invalid version');
       }
+      final saveFile = SaveFile(
+        version: version,
+        saveData: jsonDecode(savedGame),
+        gameId: gameId,
+        lastPlayed: lastPlayed == null ? null : DateTime.tryParse(lastPlayed),
+      );
+      // On a conflict, keep both copies but never retry the legacy one.
+      if (await storage.saveGameIfAbsent(saveFile)) imported.add(gameId);
+    } catch (e) {
+      debugPrint('Error migrating save game $gameId: $e');
+      pending.add(gameId);
     }
   }
 
-  // Only delete from SharedPreferences if migration was successful
-  if (migrationSuccessful) {
-    // Delete all save-related keys
-    for (final gameId in saveGameIds) {
-      await prefs.remove("gameVersion$gameId");
-      await prefs.remove("savedGame$gameId");
-      await prefs.remove("lastPlayed$gameId");
-    }
-    // Delete the list of game IDs
-    await prefs.remove("savedGameIds");
+  // Retire IDs before cleanup so retries cannot restore deleted games.
+  if (ids.isNotEmpty) {
+    final saved = pending.isEmpty
+        ? await prefs.remove('savedGameIds')
+        : await prefs.setStringList('savedGameIds', pending);
+    if (!saved) return;
   }
-
-  return migrationSuccessful;
+  for (final gameId in imported) {
+    await prefs.remove('savedGame$gameId');
+    await prefs.remove('gameVersion$gameId');
+    await prefs.remove('lastPlayed$gameId');
+  }
+  if (pending.isEmpty) await prefs.setBool(completed, true);
 }
 
 Future<void> autoSaveGame() async {

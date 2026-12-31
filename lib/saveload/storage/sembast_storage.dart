@@ -43,12 +43,22 @@ class SembastStorage implements GameStorage {
     }
   }
 
-  @override
-  Future<void> saveGame(SaveFile saveFile) async {
-    await _store.record(saveFile.gameId).put(_database, {
+  Map<String, Object?> _recordData(SaveFile saveFile) {
+    return {
       'data': jsonEncode(saveFile.toJson()),
       'lastPlayed': saveFile.lastPlayed?.toIso8601String(),
-    });
+    };
+  }
+
+  @override
+  Future<void> saveGame(SaveFile saveFile) async {
+    await _store.record(saveFile.gameId).put(_database, _recordData(saveFile));
+  }
+
+  @override
+  Future<bool> saveGameIfAbsent(SaveFile saveFile) async {
+    final record = _store.record(saveFile.gameId);
+    return await record.add(_database, _recordData(saveFile)) != null;
   }
 
   @override

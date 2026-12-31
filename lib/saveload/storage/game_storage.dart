@@ -7,6 +7,10 @@ abstract class GameStorage {
   /// Save a game file
   Future<void> saveGame(SaveFile saveFile);
 
+  /// Insert a legacy save without overwriting an existing ID, even if the
+  /// existing record cannot be decoded. Returns false on an ID conflict.
+  Future<bool> saveGameIfAbsent(SaveFile saveFile);
+
   /// Load a game file by ID
   Future<SaveFile?> loadGame(String gameId);
 
