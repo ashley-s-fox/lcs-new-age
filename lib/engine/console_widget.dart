@@ -44,6 +44,23 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
     }
   }
 
+  String? get _hoverKey {
+    if (!gameOptions.mouseInput || hoverX == null || hoverY == null) {
+      return null;
+    }
+    return console.buffer[hoverY!][hoverX!].mouseClickKey;
+  }
+
+  void _setHover(int? x, int? y) {
+    if (hoverX == x && hoverY == y) return;
+    final previous = _hoverKey;
+    hoverX = x;
+    hoverY = y;
+    // The highlight covers every cell with this key, regardless of which
+    // cell the pointer occupies. Only a different key changes the display.
+    if (_hoverKey != previous) setState(() {});
+  }
+
   void updateHoverPosition(double dx, double dy) {
     double cellWidth = textSpanWidth / console.width;
     double cellHeight = textSpanHeight / console.height;
@@ -54,24 +71,13 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
         newX < console.width &&
         newY >= 0 &&
         newY < console.height) {
-      if (newX != hoverX || newY != hoverY) {
-        setState(() {
-          hoverX = newX;
-          hoverY = newY;
-          console.hoverX = newX;
-          console.hoverY = newY;
-        });
-      }
+      console.hoverX = newX;
+      console.hoverY = newY;
+      _setHover(newX, newY);
     } else {
-      if (hoverX != null || hoverY != null) {
-        debugPrint("Hover position cleared");
-        setState(() {
-          hoverX = null;
-          hoverY = null;
-          console.hoverX = null;
-          console.hoverY = null;
-        });
-      }
+      console.hoverX = null;
+      console.hoverY = null;
+      _setHover(null, null);
     }
   }
 
@@ -171,6 +177,7 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
 
   Widget background() {
     List<(int, int, int, Color)> intervals = [];
+    final hoverKey = _hoverKey;
     int startPoint = 0;
     Color currentColor = console.buffer[0][0].background;
     for (int y = 0; y < console.buffer.length; y++) {
@@ -178,13 +185,10 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
       for (int x = 0; x < line.length; x++) {
         Color cellColor = line[x].background;
         // If the cursor is over a cell with the same mouseClickKey, lighten its color
-        if (gameOptions.mouseInput && hoverX != null && hoverY != null) {
-          String? hoverKey = console.buffer[hoverY!][hoverX!].mouseClickKey;
-          if (line[x].mouseClickKey != null &&
-              line[x].mouseClickKey == hoverKey &&
-              !line[x].noHighlight) {
-            cellColor = Color.lerp(cellColor, Colors.white, 0.2)!;
-          }
+        if (hoverKey != null &&
+            line[x].mouseClickKey == hoverKey &&
+            !line[x].noHighlight) {
+          cellColor = Color.lerp(cellColor, Colors.white, 0.2)!;
         }
 
         if (x == 0) {
@@ -309,12 +313,7 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
       onHover: (event) {
         updateHoverPosition(event.localPosition.dx, event.localPosition.dy);
       },
-      onExit: (event) {
-        setState(() {
-          hoverX = null;
-          hoverY = null;
-        });
-      },
+      onExit: (event) => _setHover(null, null),
       child: GestureDetector(
         onTapDown: (details) {
           // Convert tap coordinates to console coordinates
