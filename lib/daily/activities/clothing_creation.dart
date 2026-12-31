@@ -28,19 +28,19 @@ Future<void> doActivityMakeClothing(Creature cr) async {
             ? element
             : previousValue);
   }
+  if (foundCloth != null) cost ~/= 2;
+  if (ledger.funds < cost) {
+    await showMessage("${cr.name} doesn't have enough money to make clothing.");
+    return;
+  }
+  ledger.subtractFunds(cost, Expense.sewingSupplies);
   if (foundCloth != null) {
-    cost = cost ~/ 2;
     if (foundCloth.stackSize > 1) {
       foundCloth.stackSize--;
     } else {
       cr.site?.loot.remove(foundCloth);
     }
   }
-  if (ledger.funds < cost) {
-    await showMessage("${cr.name} doesn't have enough money to make clothing.");
-    return;
-  }
-  ledger.subtractFunds(cost, Expense.sewingSupplies);
   cr.train(Skill.tailoring,
       (clothing.makeDifficulty + armor.makeDifficulty) * 2 + 1);
   int quality = 1;
