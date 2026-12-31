@@ -989,10 +989,17 @@ Future<void> evasiverun() async {
 
 int driveskill(Creature cr, Vehicle v) {
   int driveskill = cr.skill(Skill.driving) + v.type.driveBonus * 2;
-  healthmodroll(driveskill, cr);
+  driveskill = healthmodroll(driveskill, cr);
   if (driveskill < 0) driveskill = 0;
   driveskill = (driveskill * cr.blood / cr.maxBlood * 2).round();
   return driveskill;
+}
+
+Creature chooseReplacementDriver(Iterable<Creature> candidates, Vehicle car) {
+  // Injury penalties are random. Roll once per passenger, including ties.
+  final scores = {for (final p in candidates) p: driveskill(p, car)};
+  final best = scores.values.max;
+  return scores.keys.where((p) => scores[p] == best).random;
 }
 
 Future<bool> drivingupdate() async {
@@ -1006,22 +1013,14 @@ Future<bool> drivingupdate() async {
 
     if (potentialDriver.isNotEmpty && driver == null) {
       //MAKE BEST DRIVING PASSENGER INTO A DRIVER
-      int maxp =
-          potentialDriver.fold(0, (value, p) => max(value, driveskill(p, v)));
-      Iterable<Creature> goodp =
-          potentialDriver.where((p) => driveskill(p, v) == maxp);
+      driver = chooseReplacementDriver(potentialDriver, v);
+      squad.where((p) => p.carId == v.id).forEach((p) => p.isDriver = false);
+      driver.isDriver = true;
 
-      if (goodp.isNotEmpty) {
-        squad.where((p) => p.carId == v.id).forEach((p) => p.isDriver = false);
-        Creature p = goodp.random;
-        p.isDriver = true;
-        driver = p;
-
-        clearMessageArea();
-        mvaddstrc(9, 1, yellow, "${p.name} takes over the wheel.");
-        printParty();
-        await getKey();
-      }
+      clearMessageArea();
+      mvaddstrc(9, 1, yellow, "${driver.name} takes over the wheel.");
+      printParty();
+      await getKey();
     }
     if (driver == null) {
       await crashfriendlycar(v);
