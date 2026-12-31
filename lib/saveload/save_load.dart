@@ -295,25 +295,25 @@ Future<void> deleteSaveGameId(String gameId) async {
   await _storage.deleteGame(gameId);
 }
 
-Future<void> backupSave(SaveFile selectedSave) async {
-  // When trying to figure out which save is which, your founder's
-  // name is probably the most memorable thing we've got to offer.
-  // If your founder's name is " ", this will return "", but honestly
-  // at that point it's your fault.
-  final founderFirstName =
-      _nameOfFounder(selectedSave.gameState!).toLowerCase().split(" ").first;
-  final now = DateTime.now()
-          .toIso8601String()
-          .replaceAll("-", "_") // - in YYYY-MM-DD
-          .replaceAll("T", "-") // T between date and time
-          .replaceAll(":", "_") // : in HH:MM:SS
-          .replaceAll(".", "-") // . before ms and us
-          .replaceAll("Z", "") // Z at the end if the clock is in UTC
-      ;
+String backupFileName(SaveFile save, DateTime now) {
+  // The save manager also offers export when the world cannot be loaded.
+  final state = save.gameState;
+  final founder = state == null
+      ? 'unknown'
+      : _nameOfFounder(state).toLowerCase().split(' ').first;
+  final timestamp = now.toIso8601String()
+      .replaceAll('-', '_')
+      .replaceAll('T', '-')
+      .replaceAll(':', '_')
+      .replaceAll('.', '-')
+      .replaceAll('Z', '');
+  return 'lcsna_${founder}_$timestamp.json';
+}
 
+Future<void> backupSave(SaveFile selectedSave) async {
   String json = jsonEncode(selectedSave.toJson());
   await FileSaver.instance.saveFile(
-    name: "lcsna_${founderFirstName}_$now.json",
+    name: backupFileName(selectedSave, DateTime.now()),
     bytes: const Utf8Encoder().convert(json),
   );
 }
