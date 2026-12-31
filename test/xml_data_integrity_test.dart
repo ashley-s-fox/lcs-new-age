@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
-import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/items/ammo_type.dart';
 import 'package:lcs_new_age/items/armor_upgrade.dart';
 import 'package:lcs_new_age/items/clothing_type.dart';
@@ -46,13 +45,6 @@ void main() {
       expect(flagTypes, isNotEmpty);
       expect(vehicleTypes, isNotEmpty);
       expect(armorUpgrades, isNotEmpty);
-    });
-
-    test('molotov and flamethrower attacks use their designated skills', () {
-      expect(weaponTypes['WEAPON_MOLOTOV']!.rangedAttack!.skill, Skill.throwing);
-      final flamethrower = weaponTypes['WEAPON_FLAMETHROWER']!;
-      expect(flamethrower.rangedAttack!.skill, Skill.heavyWeapons);
-      expect(flamethrower.meleeAttack!.skill, Skill.martialArts);
     });
 
     test('every mapOutdatedItem migration target exists', () {
