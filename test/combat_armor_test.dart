@@ -28,6 +28,10 @@ void main() {
 
     target.equippedClothing = Clothing('CLOTHING_HEAVYARMOR');
     expect(combatDefense(target, ranged), 2);
+
+    target.rawSkill[Skill.dodge] = 0;
+    expect(combatDefense(target, ranged), 0);
+    expect(combatDefense(target, melee), 0);
   });
 
   test('tank suit accuracy penalty stacks with weapon accuracy', () {

@@ -420,7 +420,8 @@ Future<void> combatRound(List<Creature> validTargets) async {
 int combatDefense(Creature target, Attack attack) {
   final base = attack.ranged ? 10 : target.attribute(Attribute.agility);
   final penalty = target.clothing.armor?.dodgePenalty ?? 0;
-  return base + target.skill(Skill.dodge) - penalty;
+  // Weapon training uses this score before the final combat roll is clamped.
+  return max(0, base + target.skill(Skill.dodge) - penalty);
 }
 
 int accuracyModifier(Creature attacker, Attack attack) =>
