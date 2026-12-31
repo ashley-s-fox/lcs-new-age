@@ -417,6 +417,7 @@
             <priority>1</priority>
             <ranged>true</ranged>
             <attack_description>streams fire at</attack_description>
+            <skill>HEAVYWEAPONS</skill>
             <cartridge>CARTRIDGE_GASOLINE</cartridge>
             <burns>true</burns>
             <damage>100</damage>
@@ -439,6 +440,7 @@
             <ranged>true</ranged>
             <thrown>true</thrown>
             <attack_description>hurls a molotov at</attack_description>
+            <skill>THROWING</skill>
             <hit_description>exploding</hit_description>
             <always_describe_hit>true</always_describe_hit>
             <hit_punctuation>!</hit_punctuation>
