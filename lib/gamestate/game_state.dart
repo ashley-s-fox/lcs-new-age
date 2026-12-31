@@ -53,6 +53,21 @@ class GameState {
   @JsonKey(includeFromJson: false, includeToJson: false)
   List<Site> get sites =>
       districts.expand((district) => district.sites).toList();
+
+  // Avoid flattening the whole world for each individual lookup. The live
+  // district lists also include sites added while upgrading older saves.
+  Site? siteById(int? id) {
+    if (id == null) return null;
+    for (final city in cities) {
+      for (final district in city.districts) {
+        for (final site in district.sites) {
+          if (site.id == id) return site;
+        }
+      }
+    }
+    return null;
+  }
+
   Politics politics = Politics.newGame();
   CrimeSquad lcs = CrimeSquad();
   DateTime date = DateTime(2023, DateTime.january, 1);
@@ -102,8 +117,7 @@ class GameState {
       squads.firstWhereOrNull((squad) => squad.id == activeSquadId);
   set activeSquad(Squad? value) => activeSquadId = value?.id ?? -1;
   @JsonKey(includeFromJson: false, includeToJson: false)
-  Site? get activeSafehouse =>
-      sites.firstWhereOrNull((location) => location.id == activeSafehouseId);
+  Site? get activeSafehouse => siteById(activeSafehouseId);
   set activeSafehouse(Site? value) => activeSafehouseId = value?.id ?? -1;
   @JsonKey(includeFromJson: false, includeToJson: false)
   Site? activeSite;
