@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart' as material;
 import 'package:flutter/services.dart';
+import 'package:lcs_new_age/common_actions/equipment_assignments.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/common_display/print_party.dart';
 import 'package:lcs_new_age/creature/creature.dart';
@@ -378,21 +379,10 @@ Future<void> moveLoot(List<Item> dest, List<Item> source) async {
 /* equipment - assign new bases to the equipment */
 Future<void> equipmentBaseAssign() async {
   int p = 0, pageLoot = 0, pageLoc = 0, selectedbase = 0;
-  bool sortbytype = false;
-  List<Item> items = [];
-  Map<Item, Site> siteFromItem = {};
-  for (Site l in sites.where((l) => !l.siege.underSiege)) {
-    for (Item l2 in l.loot) {
-      items.add(l2);
-      siteFromItem[l2] = l;
-    }
-  }
-  if (items.isEmpty) return;
-
-  List<Site> bases = sites
-      .where((s) => s.controller == SiteController.lcs && !s.siege.underSiege)
-      .toList();
-  if (bases.isEmpty) return;
+  final assignments = EquipmentAssignments(sites);
+  final items = assignments.items;
+  final bases = assignments.bases;
+  if (items.isEmpty || bases.isEmpty) return;
 
   while (true) {
     erase();
@@ -410,7 +400,7 @@ Future<void> equipmentBaseAssign() async {
       addOptionText(y, 0, "${letterAPlus(y - 2)} - ",
           "${letterAPlus(y - 2)} - ${items[p].equipTitle()}${items[p].stackSize > 1 ? " x${items[p].stackSize}" : ""}");
       mvaddstrc(y, 25, lightGray,
-          siteFromItem[items[p]]!.getName(short: true, includeCity: true));
+          assignments.locationOf(items[p]).getName(short: true, includeCity: true));
     }
 
     y = 2;
@@ -432,7 +422,7 @@ Future<void> equipmentBaseAssign() async {
     mvaddstrc(22, 0, lightGray,
         "Press a Letter to assign a base.  Press a Number to select a base.");
     mvaddstr(23, 0, "Shift and a Number will move ALL items!");
-    if (sortbytype) {
+    if (assignments.sortedByType) {
       addOptionText(24, 0, "T", "T - Sort by location");
     } else {
       addOptionText(24, 0, "T", "T - Sort by type");
@@ -459,34 +449,12 @@ Future<void> equipmentBaseAssign() async {
       pageLoc = (pageLoc + 1) % (bases.length / 9).ceil();
     }
 
-    //Toggle sorting method
-    if (c == Key.t) {
-      sortbytype = !sortbytype;
-      if (sortbytype) {
-        items.sort();
-      } else {
-        //Sort by location
-        items.clear();
-        for (Site l in sites.where((l) => !l.siege.underSiege)) {
-          for (Item l2 in l.loot) {
-            items.add(l2);
-          }
-        }
-      }
-    }
+    if (c == Key.t) assignments.toggleSort();
 
     if (c >= Key.a && c <= Key.s) {
       int p = pageLoot * 19 + c - Key.a;
       if (p < items.length) {
-        // Search through the old base's stuff for this item
-        for (int l2 = 0; l2 < siteFromItem[items[p]]!.loot.length; l2++) {
-          // Remove it from that inventory and move it to the new one
-          if (siteFromItem[items[p]]!.loot[l2] == items[p]) {
-            siteFromItem[items[p]]!.loot.removeAt(l2);
-            bases[selectedbase].loot.add(items[p]);
-            siteFromItem[items[p]] = bases[selectedbase];
-          }
-        }
+        assignments.move(items[p], bases[selectedbase]);
       }
     }
     if (c >= '1'.codePoint && c <= '9'.codePoint) {
@@ -534,22 +502,7 @@ Future<void> equipmentBaseAssign() async {
       int basechoice = pageLoc * 9 + index;
       if (basechoice < bases.length) {
         selectedbase = basechoice;
-        Site newsite = bases[selectedbase];
-        List<Item> newloot = newsite.loot;
-        // Search through the old base's stuff for this item
-        for (int p = 0; p < items.length; p++) {
-          Site oldsite = siteFromItem[items[p]]!;
-          if (oldsite == newsite) continue;
-          List<Item> oldloot = oldsite.loot;
-          // Search through the old base's stuff for this item
-          for (int l2 = 0; l2 < oldloot.length; l2++) {
-            // Remove it from that inventory and move it to the new one
-            Item item = oldloot[l2];
-            newloot.add(item);
-            siteFromItem[item] = newsite;
-          }
-          oldsite.loot.clear();
-        }
+        assignments.moveAllTo(bases[selectedbase]);
       }
     }
 
