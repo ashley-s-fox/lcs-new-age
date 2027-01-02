@@ -33,6 +33,7 @@ import 'package:lcs_new_age/sitemode/haul_kidnap.dart';
 import 'package:lcs_new_age/sitemode/map_specials.dart';
 import 'package:lcs_new_age/sitemode/miscactions.dart';
 import 'package:lcs_new_age/sitemode/newencounter.dart';
+import 'package:lcs_new_age/sitemode/siege_movement.dart';
 import 'package:lcs_new_age/sitemode/site_display.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/stealth.dart';
@@ -186,7 +187,6 @@ Future<void> siteMode(Site loc) async {
 }
 
 Future<void> _siteModeAux() async {
-  int u, x;
   if (activeSquad == null) return;
 
   for (Creature c in squad) {
@@ -1220,175 +1220,7 @@ Future<void> _siteModeAux() async {
             encounter.clear();
           }
 
-          //MOVE SIEGE UNITS AROUND
-          //MOVE UNITS
-          List<int> unitx = [], unity = [], unitz = [];
-
-          for (x = 0; x < MAPX; x++) {
-            for (int y = 0; y < MAPY; y++) {
-              for (int z = 0; z < MAPZ; z++) {
-                if (levelMap[x][y][z].siegeUnit ||
-                    levelMap[x][y][z].siegeUnitDamaged) {
-                  unitx.add(x);
-                  unity.add(y);
-                  unitz.add(z);
-                }
-              }
-            }
-          }
-
-          int sx = 0, sy = 0, sz = 0;
-          for (u = 0; u < unitx.length; u++) {
-            bool damaged =
-                levelMap[unitx[u]][unity[u]][unitz[u]].siegeUnitDamaged;
-            // don't leave tile if player is here
-            if (unitx[u] == locx && unity[u] == locy && unitz[u] == locz) {
-              continue;
-            }
-            // move into player's tile if possible
-            if ((((unitx[u] == locx - 1 || unitx[u] == locx + 1) &&
-                        unity[u] == locy) ||
-                    ((unity[u] == locy - 1 || unity[u] == locy + 1) &&
-                        unitx[u] == locx)) &&
-                unitz[u] == locz) {
-              if (damaged) {
-                levelMap[unitx[u]][unity[u]][unitz[u]].siegeUnitDamaged = false;
-              } else {
-                levelMap[unitx[u]][unity[u]][unitz[u]].siegeUnit = false;
-              }
-
-              //Get torched
-              if (currentTile.firePeak) {
-                currentTile.siegeUnitDamaged = true;
-              }
-
-              //BLOW TRAPS
-              if (currentTile.siegeTrap) {
-                currentTile.siegeTrap = false;
-                currentTile.megaBloody = true;
-                if (!damaged) {
-                  currentTile.siegeUnitDamaged = true;
-                }
-              } else {
-                if (damaged) {
-                  currentTile.siegeUnitDamaged = true;
-                  currentTile.bloody = true;
-                } else {
-                  currentTile.siegeUnit = true;
-                }
-              }
-              continue;
-            }
-            sz = 0;
-            switch (lcsRandom(4)) {
-              case 0:
-                sx = -1;
-                sy = 0;
-              case 1:
-                sx = 1;
-                sy = 0;
-              case 2:
-                sx = 0;
-                sy = 1;
-              case 3:
-                sx = 0;
-                sy = -1;
-            }
-            sx += unitx[u];
-            sy += unity[u];
-            sz += unitz[u];
-
-            if (sx >= 0 &&
-                sx < MAPX &&
-                sy >= 0 &&
-                sy < MAPY &&
-                sz >= 0 &&
-                sz < MAPZ) {
-              SiteTile tile = levelMap[sx][sy][sz];
-              if (!tile.wall) {
-                if (tile.door) {
-                  tile.door = false;
-                  tile.locked = false;
-                  tile.knownLock = false;
-                  tile.cantUnlock = false;
-                } else {
-                  //BLOCK PASSAGE
-                  if (!(tile.siegeUnit ||
-                      tile.siegeHeavyUnit ||
-                      tile.siegeUnitDamaged)) {
-                    bool damaged =
-                        levelMap[unitx[u]][unity[u]][unitz[u]].siegeUnitDamaged;
-                    if (damaged) {
-                      levelMap[unitx[u]][unity[u]][unitz[u]].siegeUnitDamaged =
-                          false;
-                    } else {
-                      levelMap[unitx[u]][unity[u]][unitz[u]].siegeUnit = false;
-                    }
-
-                    //BLOW TRAPS
-                    if (tile.siegeTrap) {
-                      tile.siegeTrap = false;
-                      tile.megaBloody = true;
-                      if (!damaged) {
-                        tile.siegeUnitDamaged = true;
-                      }
-                    } else {
-                      if (damaged) {
-                        tile.siegeUnitDamaged = true;
-                        tile.bloody = true;
-                      } else {
-                        tile.siegeUnit = true;
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-
-          unitx.clear();
-          unity.clear();
-          unitz.clear();
-
-          for (u = 0; u < unitx.length; u++) {
-            sz = 0;
-            switch (lcsRandom(4)) {
-              case 0:
-                sx = -1;
-                sy = 0;
-              case 1:
-                sx = 1;
-                sy = 0;
-              case 2:
-                sx = 0;
-                sy = 1;
-              case 3:
-                sx = 0;
-                sy = -1;
-            }
-            sx += unitx[u];
-            sy += unity[u];
-            sz += unitz[u];
-
-            if (sx >= 0 &&
-                sx < MAPX &&
-                sy >= 0 &&
-                sy < MAPY &&
-                sz >= 0 &&
-                sz < MAPZ) {
-              SiteTile tile = levelMap[sx][sy][sz];
-              if (!tile.wall && tile.door) {
-                tile.door = false;
-                tile.locked = false;
-                tile.cantUnlock = false;
-                tile.knownLock = false;
-              }
-            }
-          }
-
-          unitx.clear();
-          unity.clear();
-          unitz.clear();
+          moveSiegeUnits(currentTile);
 
           //NEW WAVES
           //IF THERE AREN'T ENOUGH UNITS AROUND
