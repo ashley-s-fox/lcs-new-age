@@ -1414,7 +1414,7 @@ Future<void> hit(
         clearMessageArea();
         setColor(a.align.color);
 
-        int roll = lcsRandom(10 + body.ribs > 0 ? 4 : 0);
+        int roll = lcsRandom(10 + (body.ribs > 0 ? 4 : 0));
         if (bruiseOnly) roll = 11;
 
         switch (roll) {
