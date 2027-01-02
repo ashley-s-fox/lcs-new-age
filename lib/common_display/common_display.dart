@@ -649,7 +649,7 @@ Future<void> pagedInterface({
     int c = await getKey();
     if (isPageUp(c) && page > 0) page--;
     if (isPageDown(c) && (page + 1) * pageSize < count) page++;
-    if (c >= Key.a && c < Key.a + pageSize) {
+    if (c >= Key.a && c < Key.a + pageSize ~/ linesPerOption) {
       int index = page * pageSize ~/ linesPerOption + c - Key.a;
       if (index < count) {
         if (await onChoice(index)) {
