@@ -611,11 +611,10 @@ Future<bool> attack(
   // Basic roll
   int aroll = a.skillRoll(wsk, dice: Dice.d20);
   int droll = t.skill(Skill.dodge);
-  if (attackUsed.ranged) {
-    droll += 10;
-  } else {
-    droll += t.attribute(Attribute.agility);
-  }
+  droll += (attackUsed.ranged ? 10 : t.attribute(Attribute.agility));
+  droll -= t.clothing.armor?.dodgePenalty ?? 0;
+  if (droll < 0) droll = 0;
+
   if (mode == GameMode.carChase) {
     droll = 0;
     if (t.car != null && a.car != null) {
@@ -670,6 +669,8 @@ Future<bool> attack(
 
   // Weapon accuracy bonuses and penalties
   bonus += attackUsed.accuracyBonus;
+  // Armor accuracy penalty
+  bonus -= a.clothing.armor?.accuracyPenalty ?? 0;
 
   //USE BULLETS
   int bursthits = 0; // Tracks number of hits.
