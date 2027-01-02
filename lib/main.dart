@@ -24,11 +24,24 @@ class MainApp extends StatelessWidget {
       navigatorKey: navigatorKey,
       home: Scaffold(
         backgroundColor: Color.lerp(darkGray, black, 0.8),
-        body: Stack(
-          children: [
-            ConsoleWidget(engine.console, key: ConsoleWidget.globalKey),
-            ChangelogWidget(key: ChangelogWidget.globalKey),
-          ],
+        resizeToAvoidBottomInset: false,
+        body: Builder(
+          builder: (context) {
+            double bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+            double height = MediaQuery.sizeOf(context).height;
+            // iOS reports a bogus full-height keyboard inset when a text
+            // field is focused while a hardware keyboard is attached
+            if (bottomInset > height * 0.7) bottomInset = 0;
+            return Padding(
+              padding: EdgeInsets.only(bottom: bottomInset),
+              child: Stack(
+                children: [
+                  ConsoleWidget(engine.console, key: ConsoleWidget.globalKey),
+                  ChangelogWidget(key: ChangelogWidget.globalKey),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
