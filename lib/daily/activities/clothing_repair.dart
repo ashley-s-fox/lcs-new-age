@@ -43,7 +43,7 @@ Future<void> doActivityRepairClothing(Creature cr) async {
     cr.train(Skill.tailoring, 5);
   }
 
-  if (pile && armor.stackSize > 0) {
+  if (pile && armor.stackSize > 1) {
     Item newArmor = armor.split(1);
     cr.base!.loot.add(newArmor);
     armor = newArmor as Clothing;
